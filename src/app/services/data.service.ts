@@ -19,19 +19,25 @@ export class DataService {
   }
 
   loadChecklist(): void {
-    console.log('📥 Loading checklist...');
-    
+    console.log('Loading checklist...');
+
     const saved = this.storageService.loadProgress();
-    
-    if (saved) {
-      console.log('✅ Loaded from localStorage');
+
+    if (saved && saved.categories.length > 0) {
+      console.log('Loaded from localStorage');
       this.checklistSubject.next(saved);
-    } else {
-      console.log('✅ Loading from original data');
-      const checklist = new Checklist(asvsData);
-      this.checklistSubject.next(checklist);
-      console.log('📊 Checklist loaded:', checklist);
+      return;
     }
+
+    if (saved && saved.categories.length === 0) {
+      console.warn('Invalid cached checklist detected. Resetting local cache.');
+      this.storageService.clearProgress();
+    }
+
+    console.log('Loading from original data');
+    const checklist = new Checklist(asvsData);
+    this.checklistSubject.next(checklist);
+    console.log('Checklist loaded:', checklist);
   }
 
   selectOption(categoryName: string, reqId: string, optionId: number): void {
@@ -44,7 +50,7 @@ export class DataService {
     const requirement = category.requirements.find(r => r.id === reqId);
     if (!requirement) return;
 
-    requirement.options.forEach(o => o.isSelected = false);
+    requirement.options.forEach(o => (o.isSelected = false));
 
     const selectedOption = requirement.options.find(o => o.id === optionId);
     if (selectedOption) {
@@ -56,7 +62,7 @@ export class DataService {
     this.checklistSubject.next(checklist);
     this.storageService.saveProgress(checklist);
 
-    console.log(`✅ Option ${optionId} selected for ${reqId}`);
+    console.log(`Option ${optionId} selected for ${reqId}`);
   }
 
   updateRequirement(categoryName: string, reqId: string, updates: Partial<Requirement>): void {
@@ -83,13 +89,13 @@ export class DataService {
 
     const dataStr = JSON.stringify(checklist, null, 2);
     const dataBlob = new Blob([dataStr], { type: 'application/json' });
-    
+
     const url = window.URL.createObjectURL(dataBlob);
     const link = document.createElement('a');
     link.href = url;
     link.download = `asvs-progress-${new Date().toISOString().split('T')[0]}.json`;
     link.click();
-    
+
     window.URL.revokeObjectURL(url);
   }
 

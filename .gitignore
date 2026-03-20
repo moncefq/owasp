@@ -41,4 +41,8 @@ testem.log
 .DS_Store
 Thumbs.
 
-src/environments/environment.ts
+# Environment variables
+.env
+
+# Local Netlify folder
+.netlify

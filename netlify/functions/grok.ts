@@ -8,7 +8,7 @@ type HandlerResponse = {
   body: string;
 };
 
-type GroqResponse = {
+type ChatCompletionResponse = {
   choices?: Array<{
     message?: {
       content?: string;
@@ -27,11 +27,16 @@ export const handler = async (event: HandlerEvent): Promise<HandlerResponse> => 
     };
   }
 
-  const apiKey = process.env['GROQ_API_KEY'] || process.env['GROK_API_KEY'];
-  if (!apiKey) {
+  const openaiApiKey = process.env['OPENAI_API_KEY'];
+  const groqApiKey = process.env['GROQ_API_KEY'];
+  const xaiApiKey = process.env['XAI_API_KEY'] || process.env['GROK_API_KEY'];
+
+  if (!openaiApiKey && !groqApiKey && !xaiApiKey) {
     return {
       statusCode: 500,
-      body: JSON.stringify({ error: 'Missing GROQ_API_KEY' })
+      body: JSON.stringify({
+        error: 'Missing API key. Set OPENAI_API_KEY, GROQ_API_KEY, or XAI_API_KEY.'
+      })
     };
   }
 
@@ -46,14 +51,29 @@ export const handler = async (event: HandlerEvent): Promise<HandlerResponse> => 
   }
 
   try {
-    const groqResponse = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    const provider = xaiApiKey ? 'xai' : groqApiKey ? 'groq' : 'openai';
+    const apiKey = xaiApiKey || groqApiKey || openaiApiKey!;
+    const endpoint =
+      provider === 'xai'
+        ? 'https://api.x.ai/v1/chat/completions'
+        : provider === 'groq'
+          ? 'https://api.groq.com/openai/v1/chat/completions'
+          : 'https://api.openai.com/v1/chat/completions';
+    const model =
+      provider === 'xai'
+        ? process.env['XAI_MODEL'] || 'grok-2-latest'
+        : provider === 'groq'
+          ? process.env['GROQ_MODEL'] || 'llama-3.1-8b-instant'
+          : process.env['OPENAI_MODEL'] || 'gpt-4o-mini';
+
+    const providerResponse = await fetch(endpoint, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        model: 'llama-3.1-8b-instant',
+        model,
         messages: [
           {
             role: 'user',
@@ -64,12 +84,14 @@ export const handler = async (event: HandlerEvent): Promise<HandlerResponse> => 
       })
     });
 
-    const data = (await groqResponse.json()) as GroqResponse;
+    const data = (await providerResponse.json()) as ChatCompletionResponse;
 
-    if (!groqResponse.ok) {
+    if (!providerResponse.ok) {
       return {
-        statusCode: groqResponse.status,
-        body: JSON.stringify({ error: data.error?.message || 'Groq API error' })
+        statusCode: providerResponse.status,
+        body: JSON.stringify({
+          error: data.error?.message || `${provider.toUpperCase()} API error`
+        })
       };
     }
 
@@ -82,7 +104,7 @@ export const handler = async (event: HandlerEvent): Promise<HandlerResponse> => 
   } catch {
     return {
       statusCode: 500,
-      body: JSON.stringify({ error: 'Unable to connect to Groq API' })
+      body: JSON.stringify({ error: 'Unable to connect to AI provider API' })
     };
   }
 };

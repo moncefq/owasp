@@ -7,21 +7,29 @@ import { Checklist } from '../models/checklist';
   providedIn: 'root'
 })
 export class StorageService {
-  private STORAGE_KEY = 'asvs_checklist_progress';
+  private readonly STORAGE_KEY = 'asvs_checklist_progress';
 
-  constructor() { }
+  constructor() {}
+
+  private isStorageAvailable(): boolean {
+    return typeof localStorage !== 'undefined';
+  }
 
   saveProgress(checklist: Checklist): void {
+    if (!this.isStorageAvailable()) return;
+
     try {
       const json = JSON.stringify(checklist);
       localStorage.setItem(this.STORAGE_KEY, json);
-      console.log('✅ Progress saved to localStorage');
+      console.log('Progress saved to localStorage');
     } catch (error) {
-      console.error('❌ Error saving progress:', error);
+      console.error('Error saving progress:', error);
     }
   }
 
   loadProgress(): Checklist | null {
+    if (!this.isStorageAvailable()) return null;
+
     try {
       const json = localStorage.getItem(this.STORAGE_KEY);
       if (json) {
@@ -30,14 +38,16 @@ export class StorageService {
       }
       return null;
     } catch (error) {
-      console.error('❌ Error loading progress:', error);
+      console.error('Error loading progress:', error);
       return null;
     }
   }
 
   clearProgress(): void {
+    if (!this.isStorageAvailable()) return;
+
     localStorage.removeItem(this.STORAGE_KEY);
-    console.log('🗑️ Progress cleared from localStorage');
+    console.log('Progress cleared from localStorage');
   }
 
   autoSave(checklist: Checklist): void {

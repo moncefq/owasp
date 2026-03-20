@@ -1,13 +1,15 @@
 <div class="category-card" [class.selected]="selected" (click)="selectedCategory.emit(category)">
-  <h3>{{ category.name }}</h3>
+  <div class="card-header">
+    <h3>{{ category.name }}</h3>
+    @if (category.asvsLevelAcquired > 0) {
+      <span class="level-pill">L{{ category.asvsLevelAcquired }}</span>
+    }
+  </div>
   <div class="category-stats">
-    <span>Valid: {{ category.validCriteria }}/{{ category.totalCriteria }}</span>
-    <span>{{ category.validityPercentage }}%</span>
+    <span class="stat-label">{{ category.validCriteria }}<span class="stat-dim">/{{ category.totalCriteria }}</span></span>
+    <span class="stat-pct">{{ category.validityPercentage }}%</span>
   </div>
   <div class="progress-track">
     <div class="progress-fill" [style.width.%]="category.validityPercentage"></div>
   </div>
-  @if (category.asvsLevelAcquired > 0) {
-    <p class="badge">🏆 Level {{ category.asvsLevelAcquired }} Acquired</p>
-  }
 </div>

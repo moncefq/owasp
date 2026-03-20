@@ -3,7 +3,6 @@
 import { Summary } from './summary';
 import { Category } from './category';
 import { Requirement } from './requirement';
-import { ValidStatus } from './valid-status';
 
 export class Checklist {
   summary: Summary[];
@@ -13,6 +12,35 @@ export class Checklist {
     this.summary = [];
     this.categories = [];
 
+    if (this.loadFromSavedProgress(data)) {
+      this.recalculateAll();
+      return;
+    }
+
+    this.loadFromSourceData(data);
+    this.updateSummary();
+  }
+
+  private loadFromSavedProgress(data: any): boolean {
+    if (!data || !Array.isArray(data.categories)) {
+      return false;
+    }
+
+    for (const categoryData of data.categories) {
+      if (!categoryData?.name || !Array.isArray(categoryData.requirements)) {
+        return false;
+      }
+      this.categories.push(new Category(categoryData.name, categoryData.requirements));
+    }
+
+    if (Array.isArray(data.summary)) {
+      this.summary = data.summary.map((s: any) => new Summary(s));
+    }
+
+    return true;
+  }
+
+  private loadFromSourceData(data: any): void {
     if (data['ASVS Results']) {
       for (let summaryData of data['ASVS Results']) {
         this.summary.push(new Summary(summaryData));
@@ -31,8 +59,6 @@ export class Checklist {
         this.categories.push(new Category(categoryName, data[categoryName]));
       }
     }
-
-    this.updateSummary();
   }
 
   recalculateAll(): void {

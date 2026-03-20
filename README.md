@@ -1,28 +1,109 @@
-https://owasp-asvs-helper.netlify.app/
-# OwaspAsvsHelper
+# OWASP Project
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 18.2.21.
 
-## Development server
+## Prerequisites
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+- Node.js 18+
+- npm
+- Netlify CLI
 
-## Code scaffolding
+Install Netlify CLI globally (once):
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+```powershell
+npm install -g netlify-cli
+```
 
-## Build
+## Install dependencies
 
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
+From project root:
 
-## Running unit tests
+```powershell
+npm install
+```
 
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
+## Run locally (with AI features)
 
-## Running end-to-end tests
+This app uses:
+- Angular app on `http://localhost:4200`
+- Netlify Function on `http://localhost:8888/.netlify/functions/grok`
 
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
+You need **2 terminals**.
 
-## Further help
+### Terminal 1: start Netlify Functions
 
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Choose one provider and set env vars.
+
+### Option A: Groq (recommended for free tier testing)
+
+```powershell
+Remove-Item Env:OPENAI_API_KEY -ErrorAction SilentlyContinue
+Remove-Item Env:XAI_API_KEY -ErrorAction SilentlyContinue
+$env:GROQ_API_KEY="YOUR_GROQ_KEY"
+$env:GROQ_MODEL="llama-3.1-8b-instant"
+npx netlify functions:serve --port 8888
+```
+
+### Option B: xAI
+
+```powershell
+Remove-Item Env:OPENAI_API_KEY -ErrorAction SilentlyContinue
+Remove-Item Env:GROQ_API_KEY -ErrorAction SilentlyContinue
+$env:XAI_API_KEY="YOUR_XAI_KEY"
+$env:XAI_MODEL="grok-2-latest"
+npx netlify functions:serve --port 8888
+```
+
+### Option C: OpenAI
+
+```powershell
+Remove-Item Env:GROQ_API_KEY -ErrorAction SilentlyContinue
+Remove-Item Env:XAI_API_KEY -ErrorAction SilentlyContinue
+$env:OPENAI_API_KEY="YOUR_OPENAI_KEY"
+$env:OPENAI_MODEL="gpt-4o-mini"
+npx netlify functions:serve --port 8888
+```
+
+### Terminal 2: start Angular app
+
+```powershell
+npm start
+```
+
+Open:
+
+- `http://localhost:4200`
+
+## Important configuration notes
+
+- Keep frontend API key empty in environment files:
+  - `src/environments/environment.ts`
+  - `src/environments/environment.prod.ts`
+- API calls go through backend function only: `/.netlify/functions/grok`
+- Provider selection priority in backend:
+  1. `XAI_API_KEY`
+  2. `GROQ_API_KEY`
+  3. `OPENAI_API_KEY`
+
+## Common issues
+
+### 401 Unauthorized
+- Invalid key or wrong provider key for selected endpoint.
+- Regenerate key and restart Terminal 1.
+
+### 403 Forbidden
+- Key is valid but account/model permission is blocked.
+- Try a different model (for example `grok-2-latest` or `gpt-4o-mini`).
+
+### 429 Too Many Requests
+- Rate limit/quota reached.
+- Wait and retry, or use lower-cost/free-tier model.
+
+
+## Available npm scripts
+
+```powershell
+npm start      # Angular dev server
+npm run build  # Production build
+npm test       # Unit tests
+```
+
